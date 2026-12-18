@@ -25,17 +25,19 @@ public class OrderService {
                 .retrieve()
                 .toEntity(Inventory.class);
 
-        updateInventory(entity.getBody());
+        if(entity.getBody() != null && entity.getBody().getQuantity()>0){
+            updateInventory(entity.getBody());
+            return "order placed Successfully";
+        }else{
+            return "Product Out Of Stock";
+        }
 
-        return entity.getBody()!= null && entity.getBody().getQuantity()>0?
-                "order placed Successfully" :
-                "Product Out Of Stock";
     }
 
     private void updateInventory(Inventory inventory) {
         inventory.setQuantity(inventory.getQuantity()-1);
         restClient.post()
-                .uri("http://localhost:8081/inventory/")
+                .uri("http://localhost:8081/inventory")
                 .body(inventory)
                 .retrieve()
                 .toBodilessEntity();
