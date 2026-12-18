@@ -1,11 +1,13 @@
 package com.ayaammi.ecomorderservice.controller;
 
 
+import com.ayaammi.ecomorderservice.dto.OrderRequest;
+import com.ayaammi.ecomorderservice.dto.OrderResponse;
+import com.ayaammi.ecomorderservice.model.OrderStatus;
 import com.ayaammi.ecomorderservice.services.OrderService;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/order")
@@ -17,8 +19,12 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("/{productId}")
-    public String placeOrder(@PathVariable String productId) {
-        return orderService.placeOrder(productId);
+    @PostMapping
+    public ResponseEntity<OrderResponse> placeOrder(@RequestBody OrderRequest orderRequest) {
+        OrderResponse orderResponse = orderService.placeOrder(orderRequest);
+        HttpStatus httpStatus = (orderResponse.status() == OrderStatus.PLACED)
+                ? HttpStatus.CREATED
+                : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(httpStatus).body(orderResponse);
     }
 }
