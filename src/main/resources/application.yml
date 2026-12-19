@@ -2,5 +2,16 @@ spring:
   application:
     name: ecom-order-service
 
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3308}/${DB_NAME:order_db}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:aya}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
 server:
   port: 8080
