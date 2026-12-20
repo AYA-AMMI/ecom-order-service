@@ -10,9 +10,8 @@ public class RestClientConfig {
 
     @Bean
     public RestClient restClient(
-            RestClient.Builder builder,
             @Value("${services.inventory.url}") String inventoryUrl) {
-        return builder
+        return RestClient.builder()
                 .baseUrl(inventoryUrl)
                 .build();
     }
