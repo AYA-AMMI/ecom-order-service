@@ -31,7 +31,7 @@ public class OrderService {
         //appelé le service invetory pour verifier le stock
 
         ResponseEntity<Inventory> entity = restClient.get().
-                uri("http://localhost:8081/inventory/{skuCode}",orderRequest.skuCode())
+                uri("/inventory/{skuCode}",orderRequest.skuCode())
                 .retrieve()
                 .toEntity(Inventory.class);
 
@@ -73,7 +73,7 @@ public class OrderService {
     private void updateInventory(Inventory inventory, int orderedQuantity) {
         inventory.setQuantity(inventory.getQuantity() - orderedQuantity);
         restClient.post()
-                .uri("http://localhost:8081/inventory")
+                .uri("/inventory")
                 .body(inventory)
                 .retrieve()
                 .toBodilessEntity();
