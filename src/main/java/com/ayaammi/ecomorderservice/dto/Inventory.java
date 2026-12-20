@@ -2,18 +2,18 @@ package com.ayaammi.ecomorderservice.dto;
 
 public class Inventory {
 
-    private Long productId;
+    private String skuCode;
     private int quantity;
 
     public Inventory() {}
 
-    public Inventory(Long productId, int quantity) {
-        this.productId = productId;
+    public Inventory(String skuCode, int quantity) {
+        this.skuCode = skuCode;
         this.quantity = quantity;
     }
 
-    public Long getProductId() { return productId; }
-    public void setProductId(Long productId) { this.productId = productId; }
+    public String getSkuCode() { return skuCode; }
+    public void setSkuCode(String skuCode) { this.skuCode = skuCode; }
 
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
