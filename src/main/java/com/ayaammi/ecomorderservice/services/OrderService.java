@@ -31,7 +31,7 @@ public class OrderService {
         //appelé le service invetory pour verifier le stock
 
         ResponseEntity<Inventory> entity = restClient.get().
-                uri("http://localhost:8081/inventory/{productId}",orderRequest.productId())
+                uri("http://localhost:8081/inventory/{skuCode}",orderRequest.skuCode())
                 .retrieve()
                 .toEntity(Inventory.class);
 
@@ -51,7 +51,7 @@ public class OrderService {
         // Enregistrer la commande en base (PLACED ou REJECTED)
         Order order = new Order(
                 "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
-                orderRequest.productId(),
+                orderRequest.skuCode(),
                 orderRequest.quantity(),
                 status,
                 LocalDateTime.now()
@@ -61,7 +61,7 @@ public class OrderService {
         // Retourner le DTO de réponse
         return new OrderResponse(
                 savedOrder.getOrderNumber(),
-                savedOrder.getProductId(),
+                savedOrder.getSkuCode(),
                 savedOrder.getQuantity(),
                 savedOrder.getStatus(),
                 savedOrder.getCreatedAt(),

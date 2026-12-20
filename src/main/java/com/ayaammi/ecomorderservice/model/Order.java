@@ -14,7 +14,7 @@ public class Order {
     @Column(unique = true, nullable = false)
     private String orderNumber;
 
-    private Long productId;
+    private String skuCode;
     private int quantity;
 
     @Enumerated(EnumType.STRING)
@@ -24,9 +24,9 @@ public class Order {
 
     public Order() {}
 
-    public Order(String orderNumber, Long productId, int quantity, OrderStatus status, LocalDateTime createdAt) {
+    public Order(String orderNumber, String skuCode, int quantity, OrderStatus status, LocalDateTime createdAt) {
         this.orderNumber = orderNumber;
-        this.productId = productId;
+        this.skuCode = skuCode;
         this.quantity = quantity;
         this.status = status;
         this.createdAt = createdAt;
@@ -38,8 +38,8 @@ public class Order {
     public String getOrderNumber() { return orderNumber; }
     public void setOrderNumber(String orderNumber) { this.orderNumber = orderNumber; }
 
-    public Long getProductId() { return productId; }
-    public void setProductId(Long productId) { this.productId = productId; }
+    public String getSkuCode() { return skuCode; }
+    public void setSkuCode(String skuCode) { this.skuCode = skuCode; }
 
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
