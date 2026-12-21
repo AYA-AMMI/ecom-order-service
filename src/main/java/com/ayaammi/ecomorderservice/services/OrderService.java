@@ -1,11 +1,14 @@
 package com.ayaammi.ecomorderservice.services;
 
+import com.ayaammi.ecomorderservice.config.RabbitMQConfig;
 import com.ayaammi.ecomorderservice.dto.Inventory;
 import com.ayaammi.ecomorderservice.dto.OrderRequest;
 import com.ayaammi.ecomorderservice.dto.OrderResponse;
+import com.ayaammi.ecomorderservice.event.OrderPlacedEvent;
 import com.ayaammi.ecomorderservice.model.Order;
 import com.ayaammi.ecomorderservice.model.OrderStatus;
 import com.ayaammi.ecomorderservice.repository.OrderRepository;
+import org.springframework.amqp.rabbitmq.client.RabbitAmqpTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -13,25 +16,25 @@ import org.springframework.web.client.RestClient;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-
 @Service
 public class OrderService {
 
-
     private final RestClient restClient;
     private final OrderRepository orderRepository;
+    private final RabbitAmqpTemplate rabbitAmqpTemplate;
 
-    public OrderService(RestClient restClient, OrderRepository orderRepository) {
-
+    public OrderService(
+            RestClient restClient,
+            OrderRepository orderRepository,
+            RabbitAmqpTemplate rabbitAmqpTemplate) {
         this.restClient = restClient;
         this.orderRepository = orderRepository;
+        this.rabbitAmqpTemplate = rabbitAmqpTemplate;
     }
 
-    public OrderResponse placeOrder(OrderRequest orderRequest){
-        //appelé le service invetory pour verifier le stock
-
-        ResponseEntity<Inventory> entity = restClient.get().
-                uri("/inventory/{skuCode}",orderRequest.skuCode())
+    public OrderResponse placeOrder(OrderRequest orderRequest) {
+        ResponseEntity<Inventory> entity = restClient.get()
+                .uri("/inventory/{skuCode}", orderRequest.skuCode())
                 .retrieve()
                 .toEntity(Inventory.class);
 
@@ -39,16 +42,14 @@ public class OrderService {
         OrderStatus status;
         String message;
 
-        if(inventory != null && inventory.getQuantity() >= orderRequest.quantity()){
-            updateInventory(inventory,orderRequest.quantity());
+        if (inventory != null && inventory.getQuantity() >= orderRequest.quantity()) {
             status = OrderStatus.PLACED;
             message = "order placed Successfully";
-        }else{
+        } else {
             status = OrderStatus.REJECTED;
-            message= "Product Out Of Stock";
+            message = "Product Out Of Stock";
         }
 
-        // Enregistrer la commande en base (PLACED ou REJECTED)
         Order order = new Order(
                 "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
                 orderRequest.skuCode(),
@@ -58,7 +59,19 @@ public class OrderService {
         );
         Order savedOrder = orderRepository.save(order);
 
-        // Retourner le DTO de réponse
+        if (status == OrderStatus.PLACED) {
+            rabbitAmqpTemplate.convertAndSend(
+                    RabbitMQConfig.ORDER_EVENTS_EXCHANGE,
+                    RabbitMQConfig.ORDER_PLACED_ROUTING_KEY,
+                    new OrderPlacedEvent(
+                            savedOrder.getOrderNumber(),
+                            savedOrder.getSkuCode(),
+                            savedOrder.getQuantity(),
+                            savedOrder.getCreatedAt()
+                    )
+            );
+        }
+
         return new OrderResponse(
                 savedOrder.getOrderNumber(),
                 savedOrder.getSkuCode(),
@@ -67,15 +80,5 @@ public class OrderService {
                 savedOrder.getCreatedAt(),
                 message
         );
-
-    }
-
-    private void updateInventory(Inventory inventory, int orderedQuantity) {
-        inventory.setQuantity(inventory.getQuantity() - orderedQuantity);
-        restClient.post()
-                .uri("/inventory")
-                .body(inventory)
-                .retrieve()
-                .toBodilessEntity();
     }
 }
