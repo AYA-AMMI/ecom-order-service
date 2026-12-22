@@ -1,5 +1,6 @@
 package com.ayaammi.ecomorderservice.services;
 
+import com.ayaammi.ecomorderservice.client.InventoryClient;
 import com.ayaammi.ecomorderservice.config.RabbitMQConfig;
 import com.ayaammi.ecomorderservice.dto.Inventory;
 import com.ayaammi.ecomorderservice.dto.OrderRequest;
@@ -9,9 +10,7 @@ import com.ayaammi.ecomorderservice.model.Order;
 import com.ayaammi.ecomorderservice.model.OrderStatus;
 import com.ayaammi.ecomorderservice.repository.OrderRepository;
 import org.springframework.amqp.rabbitmq.client.RabbitAmqpTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -19,26 +18,21 @@ import java.util.UUID;
 @Service
 public class OrderService {
 
-    private final RestClient restClient;
+    private final InventoryClient inventoryClient;
     private final OrderRepository orderRepository;
     private final RabbitAmqpTemplate rabbitAmqpTemplate;
 
     public OrderService(
-            RestClient restClient,
+            InventoryClient inventoryClient,
             OrderRepository orderRepository,
             RabbitAmqpTemplate rabbitAmqpTemplate) {
-        this.restClient = restClient;
+        this.inventoryClient = inventoryClient;
         this.orderRepository = orderRepository;
         this.rabbitAmqpTemplate = rabbitAmqpTemplate;
     }
 
     public OrderResponse placeOrder(OrderRequest orderRequest) {
-        ResponseEntity<Inventory> entity = restClient.get()
-                .uri("/inventory/{skuCode}", orderRequest.skuCode())
-                .retrieve()
-                .toEntity(Inventory.class);
-
-        Inventory inventory = entity.getBody();
+        Inventory inventory = inventoryClient.getInventoryBySku(orderRequest.skuCode());
         OrderStatus status;
         String message;
 
